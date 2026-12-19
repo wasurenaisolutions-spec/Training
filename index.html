@@ -93,7 +93,7 @@
         /* Nasconde la scrollbar su Chrome/Safari/iPhone */
         .badge-container::-webkit-scrollbar { display: none; }
 
-        .badge-img { 
+                .badge-img { 
             width: 35px; 
             height: 35px; 
             object-fit: contain; 
@@ -101,6 +101,16 @@
             flex-shrink: 0; 
             scroll-snap-align: start;
             transition: transform 0.25s ease;
+        }
+        .badge-img-large {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+            cursor: zoom-in;
+            flex-shrink: 0;
+            border-radius: 10px;
+        }
+
         }
         /* Piccolo effetto rotazione + zoom quando si tocca/passa sopra */
         .badge-img:active, .badge-img:hover {
