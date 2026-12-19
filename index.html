@@ -344,10 +344,15 @@
                 fetch(badgesLibUrl + '&t=' + t).then(r => r.text()),
                 fetch(baseWorkoutsUrl + '&t=' + t).then(r => r.text())
             ]);
-            parseCSV(aResp).slice(1).forEach(cols => {
+                        parseCSV(aResp).slice(1).forEach(cols => {
                 if(cols.length < 3) return;
+                // Se la colonna E ("Inactive") è flaggata (TRUE), salta questo atleta
+                const isInactive = cols[4] && cols[4].trim().toUpperCase() === 'TRUE';
+                if(isInactive) return;
+
                 athletesData[cols[0]] = { photo: cols[1], gender: cols[2].toUpperCase(), badges: cols[3] ? cols[3].split(',').map(b => b.trim()).filter(l => l.length > 5) : [] };
             });
+
             parseCSV(eResp).slice(1).forEach(cols => {
                 if(cols.length < 6) return;
                 const name = cols[0], area = cols[1], ex = cols[2], load = cols[3];
