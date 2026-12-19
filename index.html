@@ -64,8 +64,8 @@
         .client-card.border-R { border-left: 5px solid var(--reward); cursor: default; }
         .client-card.border-W { border-left: 5px solid var(--workout); }
         
-        .profile-img { width: 60px; height: 60px; border-radius: 50%; border: 2px solid var(--accent); object-fit: cover; }
-                .client-name { 
+        .profile-img { width: 60px; height: 60px; border-radius: 50%; border: 2px solid var(--accent); object-fit: cover; cursor: pointer; }
+        .client-name { 
             font-weight: 900; font-size: 1.15rem; text-transform: uppercase; 
             flex-grow: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
         }
@@ -107,7 +107,6 @@
             transform: scale(1.15) rotate(8deg);
         }
 
-        
         /* CHAT BOT STYLE */
         #chat-bubble {
             position: fixed; bottom: 30px; right: 20px;
@@ -151,7 +150,7 @@
         .lang-block:last-child { border-bottom: none; }
         .lang-label { color: var(--accent); font-weight: bold; margin-right: 5px; }
 
-        #zoom-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 10000; justify-content: center; align-items: center; }
+        #zoom-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 10002; justify-content: center; align-items: center; }
         #workout-view, #board-view { display: none; }
         .back-btn { background: #1f2937; color: white; border: none; padding: 10px 20px; border-radius: 20px; margin-bottom: 20px; font-weight: bold; cursor: pointer; }
         .accordion { background: var(--card); border: 1px solid #1f2937; border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
@@ -170,9 +169,94 @@
         .ex-note-pt.visible { display: block; }
         .board-card { background: #0a0a0a; border: 1px solid #1f2937; border-radius: 20px; padding: 25px; margin-top: 10px; }
         .board-text { white-space: pre-wrap; font-size: 1.1rem; line-height: 1.6; color: #e5e7eb; }
+
+        /* FLOATING AVATAR CARD (TAP = ZOOM/FLOAT, DOUBLE TAP = FLIP) */
+        #avatar-modal {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0, 0, 0, 0.92); z-index: 10001;
+            justify-content: center; align-items: center; flex-direction: column;
+            padding: 20px;
+        }
+        .avatar-stage {
+            width: min(320px, 86vw); height: min(430px, 66vh);
+            perspective: 1100px;
+        }
+        .avatar-float {
+            width: 100%; height: 100%;
+            animation: avatarFloat 3.4s ease-in-out infinite;
+        }
+        @keyframes avatarFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-9px); }
+        }
+        .avatar-card {
+            width: 100%; height: 100%; position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+            cursor: pointer;
+        }
+        .avatar-card.flipped { transform: rotateY(180deg); }
+        .avatar-face {
+            position: absolute; inset: 0;
+            backface-visibility: hidden; -webkit-backface-visibility: hidden;
+            border-radius: 20px; border: 2px solid var(--accent);
+            background: #111827; overflow: hidden;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.9);
+            display: flex; flex-direction: column;
+        }
+        .avatar-front img { width: 100%; height: 100%; object-fit: cover; }
+        .avatar-name-bar {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            padding: 14px 16px;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.92));
+            font-weight: 900; font-size: 1.2rem; text-transform: uppercase;
+        }
+        .avatar-back {
+            transform: rotateY(180deg); padding: 18px; box-sizing: border-box;
+            gap: 12px; overflow-y: auto;
+        }
+        .avatar-back-title {
+            font-weight: 900; color: var(--accent); text-transform: uppercase;
+            font-size: 0.95rem; border-bottom: 1px solid #1f2937; padding-bottom: 8px;
+        }
+        .avatar-badges-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+        }
+        .avatar-badge-item {
+            background: #050505; border: 1px solid #1f2937; border-radius: 12px;
+            padding: 8px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+        }
+        .avatar-badge-item img { width: 100%; height: 100%; object-fit: contain; }
+        .avatar-note-box {
+            margin-top: auto; background: #050505; border-left: 3px solid var(--accent);
+            border-radius: 10px; padding: 12px; font-size: 0.88rem; line-height: 1.45;
+            color: #e5e7eb; white-space: pre-wrap;
+        }
+        .avatar-help {
+            margin-top: 14px; font-size: 0.78rem; color: #9ca3af; text-align: center;
+        }
     </style>
 </head>
 <body>
+
+<div id="avatar-modal" onclick="closeAvatarModal(event)">
+    <div class="avatar-stage" onclick="event.stopPropagation()">
+        <div class="avatar-float">
+            <div id="avatar-card" class="avatar-card" onclick="handleAvatarCardClick()">
+                <div class="avatar-face avatar-front">
+                    <img id="avatar-modal-img" src="" alt="Avatar">
+                    <div id="avatar-modal-name" class="avatar-name-bar"></div>
+                </div>
+                <div class="avatar-face avatar-back">
+                    <div id="avatar-modal-back-title" class="avatar-back-title">Badges</div>
+                    <div id="avatar-modal-badges" class="avatar-badges-grid"></div>
+                    <div id="avatar-modal-note" class="avatar-note-box" style="display:none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="avatar-help">1 tap: ingrandisci • Doppio tap / doppio click: gira card • Fuori: chiudi</div>
+</div>
 
 <div id="zoom-overlay" onclick="this.style.display='none'"><img id="zoom-img" style="max-width:90%; max-height:85%; border:2px solid var(--accent); border-radius:10px;"></div>
 
@@ -380,13 +464,18 @@
                 fetch(badgesLibUrl + '&t=' + t).then(r => r.text()),
                 fetch(baseWorkoutsUrl + '&t=' + t).then(r => r.text())
             ]);
-                        parseCSV(aResp).slice(1).forEach(cols => {
+            parseCSV(aResp).slice(1).forEach(cols => {
                 if(cols.length < 3) return;
                 // Se la colonna E ("Inactive") è flaggata (TRUE), salta questo atleta
                 const isInactive = cols[4] && cols[4].trim().toUpperCase() === 'TRUE';
                 if(isInactive) return;
 
-                athletesData[cols[0]] = { photo: cols[1], gender: cols[2].toUpperCase(), badges: cols[3] ? cols[3].split(',').map(b => b.trim()).filter(l => l.length > 5) : [] };
+                athletesData[cols[0]] = {
+                    photo: cols[1],
+                    gender: cols[2].toUpperCase(),
+                    badges: cols[3] ? cols[3].split(',').map(b => b.trim()).filter(l => l.length > 5) : [],
+                    note: cols[5] ? cols[5].trim() : ''
+                };
             });
 
             parseCSV(eResp).slice(1).forEach(cols => {
@@ -450,7 +539,7 @@
                         const bHtml = (athletesData[name].badges || []).map(url => `<img src="${url}" class="badge-img" onclick="event.stopPropagation(); zoom('${url}')">`).join('');
                         const card = document.createElement('div'); card.className = `client-card border-${currentTab}`;
                         card.onclick = () => showWorkout(name);
-                        card.innerHTML = `<img src="${athletesData[name].photo || 'https://www.w3schools.com/howto/img_avatar.png'}" class="profile-img"><div class="client-name">${name}</div><div class="badge-container">${bHtml}</div>`;
+                        card.innerHTML = `<img src="${athletesData[name].photo || 'https://www.w3schools.com/howto/img_avatar.png'}" class="profile-img" onclick="event.stopPropagation(); openAvatarModal('${name.replace(/'/g, "\\'")}')"><div class="client-name">${name}</div><div class="badge-container">${bHtml}</div>`;
                         list.appendChild(card);
                     }
                 }
@@ -461,7 +550,9 @@
     function showWorkout(name) {
         toggleViews('workout-view');
         document.getElementById('detail-name').innerText = name;
-        document.getElementById('detail-img').src = athletesData[name].photo || 'https://www.w3schools.com/howto/img_avatar.png';
+        const detailImg = document.getElementById('detail-img');
+        detailImg.src = athletesData[name].photo || 'https://www.w3schools.com/howto/img_avatar.png';
+        detailImg.onclick = () => openAvatarModal(name);
         document.getElementById('detail-badges').innerHTML = (athletesData[name].badges || []).map(url => `<img src="${url}" class="badge-img" onclick="zoom('${url}')">`).join('');
         const content = document.getElementById('workout-content');
         content.innerHTML = '';
@@ -522,6 +613,57 @@
         } catch (e) { 
             console.error("Errore invio:", e);
             btn.innerText = "UP"; 
+        }
+    }
+
+    // --- LOGICA FLOATING AVATAR CARD ---
+    let avatarTapTimer = null;
+
+    function openAvatarModal(name) {
+        const athlete = athletesData[name];
+        if (!athlete) return;
+
+        const card = document.getElementById('avatar-card');
+        card.classList.remove('flipped');
+
+        document.getElementById('avatar-modal-img').src = athlete.photo || 'https://www.w3schools.com/howto/img_avatar.png';
+        document.getElementById('avatar-modal-name').innerText = name;
+        document.getElementById('avatar-modal-back-title').innerText = `${name} • Badges`;
+
+        const badges = athlete.badges || [];
+        document.getElementById('avatar-modal-badges').innerHTML = badges.length
+            ? badges.map(url => `<div class="avatar-badge-item" onclick="event.stopPropagation(); zoom('${url}')"><img src="${url}" alt="Badge"></div>`).join('')
+            : `<div style="grid-column:1/-1; color:#6b7280; font-style:italic; text-align:center;">Nessun badge</div>`;
+
+        const noteEl = document.getElementById('avatar-modal-note');
+        if (athlete.note) {
+            noteEl.innerText = athlete.note;
+            noteEl.style.display = 'block';
+        } else {
+            noteEl.innerText = '';
+            noteEl.style.display = 'none';
+        }
+
+        document.getElementById('avatar-modal').style.display = 'flex';
+    }
+
+    function handleAvatarCardClick() {
+        const card = document.getElementById('avatar-card');
+        if (avatarTapTimer) {
+            clearTimeout(avatarTapTimer);
+            avatarTapTimer = null;
+            card.classList.toggle('flipped');
+        } else {
+            avatarTapTimer = setTimeout(() => {
+                avatarTapTimer = null;
+            }, 260);
+        }
+    }
+
+    function closeAvatarModal(e) {
+        if (e.target.id === 'avatar-modal') {
+            document.getElementById('avatar-modal').style.display = 'none';
+            document.getElementById('avatar-card').classList.remove('flipped');
         }
     }
 
